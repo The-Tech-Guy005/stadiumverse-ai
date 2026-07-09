@@ -1,0 +1,98 @@
+{
+  "Gate A": {
+    "status": "OPTIMAL",
+    "emergencyStatus": "OPTIMAL",
+    "capacity": "15,000",
+    "capacityLabel": "Gate Capacity",
+    "currentActivity": "3,120 ingress flows. Scanner throughput stable.",
+    "emergencyActivity": "3,120 ingress flows. Normal validation rates.",
+    "recommendation": "Maintain standard entry checks. No action required.",
+    "emergencyRecommendation": "Maintain standard entry checks. Standby for gate re-routing.",
+    "confidence": 98,
+    "emergencyConfidence": 98
+  },
+  "Gate B": {
+    "status": "WARNING",
+    "emergencyStatus": "CRITICAL CONGESTION",
+    "capacity": "20,000",
+    "capacityLabel": "Gate Capacity",
+    "currentActivity": "8,120 ingress flows. Crowd build-up at Lane 4 scanner.",
+    "emergencyActivity": "18,240 ingress flows. Severe bottleneck building at turnstiles.",
+    "recommendation": "Scanner reader lag detected. Dispatch safety volunteer for manual scanning.",
+    "emergencyRecommendation": "REROUTE PROTOCOL: Divert 30% of arriving crowd flow to Gate C. Dispatch Medical M-2.",
+    "confidence": 91,
+    "emergencyConfidence": 99
+  },
+  "Gate C": {
+    "status": "OPTIMAL",
+    "emergencyStatus": "CAPACITY LIMIT",
+    "capacity": "15,000",
+    "capacityLabel": "Gate Capacity",
+    "currentActivity": "3,400 ingress flows. Clearance time averaging 6s.",
+    "emergencyActivity": "11,200 ingress flows. Receiving rerouted queues.",
+    "recommendation": "Standard flow rate operational. Monitors active.",
+    "emergencyRecommendation": "Designated bypass lane active. Deploy volunteers to assist rerouted queue flow.",
+    "confidence": 97,
+    "emergencyConfidence": 95
+  },
+  "Gate D": {
+    "status": "OPTIMAL",
+    "emergencyStatus": "OPTIMAL",
+    "capacity": "15,000",
+    "capacityLabel": "Gate Capacity",
+    "currentActivity": "2,900 ingress flows. Standard clearance rates.",
+    "emergencyActivity": "2,900 ingress flows. Normal validation rates.",
+    "recommendation": "Maintain standard entry checks. No action required.",
+    "emergencyRecommendation": "Maintain standard entry checks. Ready for queue adjustment.",
+    "confidence": 98,
+    "emergencyConfidence": 97
+  },
+  "Parking": {
+    "status": "OCCUPANCY: HIGH",
+    "emergencyStatus": "OCCUPANCY: HIGH",
+    "capacity": "5,000 spaces",
+    "capacityLabel": "Total Spots",
+    "currentActivity": "North lot occupied at 84%. Traffic flow active.",
+    "emergencyActivity": "North lot occupied at 84%. Traffic flow index slowing.",
+    "recommendation": "AI advising early turn directions to prevent entrance bottlenecks.",
+    "emergencyRecommendation": "Restrict entry. Reroute upcoming vehicles to South overflow lot.",
+    "confidence": 88,
+    "emergencyConfidence": 92
+  },
+  "Medical Bay": {
+    "status": "EMERGENCY READY",
+    "emergencyStatus": "DISPATCH ACTIVE",
+    "capacity": "12 Standby units",
+    "capacityLabel": "Responders",
+    "currentActivity": "Continuous vital scanning in progress. 0 active calls.",
+    "emergencyActivity": "Medic Squad M-2 dispatched to Gate B. 2 active incidents.",
+    "recommendation": "Responders synchronized with field vital tracker telemetry.",
+    "emergencyRecommendation": "Deploy standby M-3 unit to Gate C concourse for precautionary support.",
+    "confidence": 96,
+    "emergencyConfidence": 99
+  },
+  "Security Office": {
+    "status": "PERIMETER SECURE",
+    "emergencyStatus": "ALERT INTERVENTION",
+    "capacity": "24 Officers deployed",
+    "capacityLabel": "Patrol Force",
+    "currentActivity": "Drones-3 and 4 mapping perimeter fences. Thermal sweep normal.",
+    "emergencyActivity": "Re-routing barriers deployed at Gate B. Crowd management active.",
+    "recommendation": "Continue thermal scanning sweeps. Shift roster normal.",
+    "emergencyRecommendation": "Deploy crowd mitigation team S-3 to Gate B concourse. Secure corridor.",
+    "confidence": 94,
+    "emergencyConfidence": 98
+  },
+  "Food Court": {
+    "status": "LOAD: NOMINAL",
+    "emergencyStatus": "LOAD: NOMINAL",
+    "capacity": "98.7% POS Eff.",
+    "capacityLabel": "POS Efficiency",
+    "currentActivity": "Average queue delays: 4.5 minutes. POS systems operational.",
+    "emergencyActivity": "Average queue delays: 4.2 minutes. Transaction load stable.",
+    "recommendation": "Forecasting kitchen orders for the next 30-minute block.",
+    "emergencyRecommendation": "Maintain baseline operations. Standard security alert level.",
+    "confidence": 92,
+    "emergencyConfidence": 89
+  }
+}
