@@ -25,11 +25,15 @@ import {
   Sparkles,
   Bot,
   MessageSquare,
-  Send
+  Send,
+  FileText
 } from "lucide-react";
 import Link from "next/link";
 import DigitalTwinStadium from "@/components/DigitalTwinStadium";
 import TelemetryInspector from "@/components/TelemetryInspector";
+import AutonomousMissionPlanner from "@/components/AutonomousMissionPlanner";
+import RecommendationExplainer from "@/components/RecommendationExplainer";
+import ExecutiveBriefingModal from "@/components/ExecutiveBriefingModal";
 
 interface TimelineEvent {
   time: string;
@@ -70,11 +74,14 @@ export default function OrganizerDashboard() {
   const [chatInput, setChatInput] = useState("");
   const [isChatAnalyzing, setIsChatAnalyzing] = useState(false);
   const [lastTopic, setLastTopic] = useState<string | null>(null);
+  const [isBriefingOpen, setIsBriefingOpen] = useState(false);
   const [coPilotMessages, setCoPilotMessages] = useState<Array<{
     id: string;
     sender: "user" | "ai";
     text: string;
     isAnalyzing?: boolean;
+    thinkingSteps?: string[];
+    progress?: number;
   }>>([
     {
       id: "welcome",
@@ -505,192 +512,161 @@ export default function OrganizerDashboard() {
       query.includes("more info") ||
       query.includes("tell me more");
       
-    // Determine current query topic
-    let currentTopic: string | null = null;
-    if (query.includes("gate b") || query.includes("gate_b")) {
-      currentTopic = "gateB";
-    } else if (query.includes("predict") || query.includes("bottleneck")) {
-      currentTopic = "bottleneck";
-    } else if (query.includes("incident") || query.includes("active")) {
-      currentTopic = "incidents";
-    } else if (query.includes("safest action") || query.includes("safest") || query.includes("safe") || query.includes("recommend")) {
-      currentTopic = "safest";
-    } else if (query.includes("decision") || query.includes("explain")) {
-      currentTopic = "decision";
-    } else if (query.includes("volunteer") || query.includes("supervisors")) {
-      currentTopic = "volunteers";
-    } else if (query.includes("health") || query.includes("overall")) {
-      currentTopic = "health";
+    // Classify user intent into supported categories
+    let intent: string | null = null;
+
+    if (query.includes("executive") || query.includes("briefing") || query.includes("brief") || query.includes("executive briefing")) {
+      intent = "executive_briefing";
+    } else if (query.includes("summary") || query.includes("status") || query.includes("overview") || query.includes("situation") || query.includes("current state")) {
+      intent = "operational_summary";
+    } else if (query.includes("risk") || query.includes("danger") || query.includes("hazard") || query.includes("threat") || query.includes("vulnerable") || query.includes("warning")) {
+      intent = "risk_analysis";
+    } else if (query.includes("predict") || query.includes("bottleneck") || query.includes("forecast") || query.includes("future") || query.includes("projection")) {
+      intent = "prediction";
+    } else if (query.includes("staff") || query.includes("volunteer") || query.includes("personnel") || query.includes("supervisors") || query.includes("readiness") || query.includes("crew") || query.includes("resource")) {
+      intent = "resource_readiness";
+    } else if (query.includes("do next") || query.includes("next action") || query.includes("countermeasure") || query.includes("action plan") || query.includes("plan") || query.includes("protocol") || query.includes("steps")) {
+      intent = "action_plan";
+    } else if (query.includes("why did you recommend") || query.includes("recommend this") || query.includes("justification") || query.includes("reasoning") || query.includes("decision")) {
+      intent = "recommendation_explanation";
+    } else if (query.includes("gate b") || query.includes("gate_b")) {
+      intent = "gateB";
     }
 
-    // Resolve active topic to map
-    const activeTopic = currentTopic || (isFollowUp ? prevTopic : null) || "general";
+    // Resolve active intent topic to map
+    const activeTopic = intent || (isFollowUp ? prevTopic : null);
+
+    if (activeTopic === "executive_briefing") {
+      if (emergencyActive) {
+        return {
+          reply: `Executive Briefing: Stadium status is Alert. Venue health stands at ${kpis.venueHealth}%. High-severity crowd surge at Gate B (density ${kpis.crowdDensity}%) is actively being mitigated via Gate C bypass. Medical incidents: ${kpis.medicalIncidents}. Security dispatches: S-3 active. Operational efficiency remains at 82%.`,
+          topic: "executive_briefing"
+        };
+      }
+      return {
+        reply: `Executive Briefing: Operations are optimal. Overall venue health is at ${kpis.venueHealth}%, crowd density averages ${kpis.crowdDensity}%, and security status is Normal. Total entry processing time is stable under 8s. Personnel readiness is at 100%.`,
+        topic: "executive_briefing"
+      };
+    }
+
+    if (activeTopic === "operational_summary") {
+      if (emergencyActive) {
+        return {
+          reply: `System Alert Summary: A localized crowd surge incident is active at Gate B concourse. Stadium is operating at ${kpis.crowdDensity}% density capacity with ${kpis.medicalIncidents} medical slips reported. Overall venue health is at ${kpis.venueHealth}% under a ${kpis.securityStatus} operating status. Redirection to Gate C is currently in progress.`,
+          topic: "operational_summary"
+        };
+      }
+      if (isPredictiveMode) {
+        return {
+          reply: `Predictive Operations Summary: Modeling stadium state at T+${predictOffset}m. Crowd density is projected at ${kpis.crowdDensity}% and venue health is at ${kpis.venueHealth}%. The system is monitoring check-in rates.`,
+          topic: "operational_summary"
+        };
+      }
+      return {
+        reply: `Operations Summary: The stadium is operating normally. Average crowd density is at ${kpis.crowdDensity}%, security status is ${kpis.securityStatus}, and venue health is stable at ${kpis.venueHealth}%.`,
+        topic: "operational_summary"
+      };
+    }
+
+    if (activeTopic === "risk_analysis") {
+      if (emergencyActive) {
+        return {
+          reply: `Risk Level: Critical. Gate B Concourse poses a localized crowd crush hazard due to a 91% surge bottleneck. Section 114 is flagged as a secondary slip-and-fall hazard (slips: ${kpis.medicalIncidents}) due to response flow cross-traffic.`,
+          topic: "risk_analysis"
+        };
+      }
+      if (isPredictiveMode) {
+        return {
+          reply: `Predictive Risk Profile: Projection at T+${predictOffset}m indicates a potential bottleneck near the West Parking Lot when shuttle arrivals spike. Current signage controls are set to active management.`,
+          topic: "risk_analysis"
+        };
+      }
+      return {
+        reply: `Risk Profile: Minimal. All sectors are green. System monitors detect normal queues. The West Parking Lot (occupancy ${kpis.parkingOccupancy}%) is flagged for upcoming arrivals in 10 minutes.`,
+        topic: "risk_analysis"
+      };
+    }
+
+    if (activeTopic === "prediction") {
+      if (emergencyActive) {
+        return {
+          reply: `Simulation Forecast: High-severity congestion at Gate B is projected to drop from 91% to 71% within 3 minutes once the Gate C bypass flow stabilizes. Secondary bottlenecks in Section 114 are expected to resolve as medical teams clear the area.`,
+          topic: "prediction"
+        };
+      }
+      if (isPredictiveMode) {
+        return {
+          reply: `Future Modeling: At offset T+${predictOffset}m, we project crowd density at ${kpis.crowdDensity}%, parking occupancy at ${kpis.parkingOccupancy}%, and entry delays stabilizing under 10 seconds due to smart signage lanes.`,
+          topic: "prediction"
+        };
+      }
+      return {
+        reply: `Future Modeling: Forecast models project stable inflows for the next 10 minutes. A minor check-in spike is predicted at the West Parking Lot shuttles, but smart signage controls are configured to balance the load.`,
+        topic: "prediction"
+      };
+    }
+
+    if (activeTopic === "resource_readiness") {
+      if (emergencyActive) {
+        return {
+          reply: `Resource Audit: We have ${kpis.activeVolunteers} safety personnel checked in. To handle the Gate B surge, the 18 safety volunteer reserves have been activated at the Gate C bypass gates. Security patrol units are sufficient with squad S-3 on site.`,
+          topic: "resource_readiness"
+        };
+      }
+      return {
+        reply: `Resource Audit: Total checked-in personnel stands at ${kpis.activeVolunteers} safety supervisors. Shift schedules are fully synchronized and entry gates are fully staffed (scan delay avg: 8s).`,
+        topic: "resource_readiness"
+      };
+    }
+
+    if (activeTopic === "action_plan") {
+      if (emergencyActive) {
+        return {
+          reply: `Active Response Protocol: 1. Confirm S-3 arrival at Gate B concourse. 2. Verify Gate C bypass gates are fully open. 3. Deploy reserve volunteers to coordinate redirect paths. 4. Standby medical squad M-2 for Section 114 check-in.`,
+          topic: "action_plan"
+        };
+      }
+      if (isPredictiveMode) {
+        return {
+          reply: `Predictive Action Plan: Stage smart signage controls at the West Parking Lot walkway to coordinate fan shuttle inflows beforehand.`,
+          topic: "action_plan"
+        };
+      }
+      return {
+        reply: `Standard Action Plan: Maintain current layout. Drones are scheduled for thermal sweep in Sector 4 in 5 minutes. No manual intervention required.`,
+        topic: "action_plan"
+      };
+    }
+
+    if (activeTopic === "recommendation_explanation") {
+      if (emergencyActive) {
+        return {
+          reply: `Recommendation Justification: Rerouting crowds to Gate C utilizes its high-clearance capacity (98%) to reduce Gate B congestion by 84% in 3 minutes, preserving crucial emergency access routes through Section 114.`,
+          topic: "recommendation_explanation"
+        };
+      }
+      return {
+        reply: `Recommendation Justification: Current gate configurations are optimized for standard inflow rates, keeping entry delays under 8 seconds and preventing localized concourse density bottlenecks.`,
+        topic: "recommendation_explanation"
+      };
+    }
 
     if (activeTopic === "gateB") {
-      if (isFollowUp) {
-        if (emergencyActive) {
-          return {
-            reply: "The congestion there is currently caused by a high-rate transit inflow at the entrance queues. Redirecting volunteers to Gate C is helping to bleed off this pressure, causing Gate B density to drop slowly from 91% down to a projected 71%.",
-            topic: "gateB"
-          };
-        }
+      if (emergencyActive) {
         return {
-          reply: "The queues at Gate B are flowing smoothly. Transit inflow rates match the 8-second average scanner throughput. There are no queue spillages or localized congestion bottlenecks reported there.",
-          topic: "gateB"
-        };
-      } else {
-        if (emergencyActive) {
-          return {
-            reply: `My telemetry indicates a localized crowd surge at Gate B concourse. Congestion is spiking at 91% capacity due to a sudden transit inflow bottleneck. Crowd rerouting has been triggered towards Gate C bypass lanes. Live health is at ${kpis.venueHealth}%.`,
-            topic: "gateB"
-          };
-        }
-        return {
-          reply: `Gate B congestion is currently normal (${kpis.crowdDensity}% average local density) with entry scan speeds operating at a stable 8s clearance rate. No anomalies detected.`,
+          reply: `My telemetry indicates a localized crowd surge at Gate B concourse. Congestion is spiking at 91% capacity due to a sudden transit inflow bottleneck. Crowd rerouting has been triggered towards Gate C bypass lanes. Live health is at ${kpis.venueHealth}%.`,
           topic: "gateB"
         };
       }
-    }
-
-    if (activeTopic === "bottleneck") {
-      if (isFollowUp) {
-        if (emergencyActive) {
-          return {
-            reply: "Section 114 is vulnerable because it intersects the medical bay response route and the concourse walking lane. If Gate C bypass is not sustained, this intersection will lock up, creating an active flow gridlock.",
-            topic: "bottleneck"
-          };
-        }
-        return {
-          reply: "The predicted bottleneck near the West Parking Lot is linked to the fan shuttle arrivals. Inflow rates are expected to peak at 110% of standard walkway capacity. Adjusting the smart signage lanes will prevent this congestion.",
-          topic: "bottleneck"
-        };
-      } else {
-        if (emergencyActive) {
-          return {
-            reply: "Based on active flow rates, Section 114 is experiencing secondary pedestrian friction near the medical bay route. Crowd density is projected to rise to 88% if the bypass flow is not sustained.",
-            topic: "bottleneck"
-          };
-        }
-        if (isPredictiveMode) {
-          return {
-            reply: `Predictive models show offset T+${predictOffset}m. Projected congestion is at ${kpis.crowdDensity}% capacity. The next bottleneck is flagged near the West Parking Lot when shuttle arrivals spike.`,
-            topic: "bottleneck"
-          };
-        }
-        return {
-          reply: "Predictive models flag a potential bottleneck near the West Parking Lot when the fan shuttle arrivals spike in 10 minutes. Current smart signage controls are managing inflow balance.",
-          topic: "bottleneck"
-        };
-      }
-    }
-
-    if (activeTopic === "incidents") {
-      if (isFollowUp) {
-        if (emergencyActive) {
-          return {
-            reply: "The medical slips registered in Section 114 are stable but currently active. Medical squad M-2 is on site. The Gate B concourse surge is actively being mitigated with Security Patrol S-3 managing the gate area.",
-            topic: "incidents"
-          };
-        }
-        return {
-          reply: "Operations are clear. System sensors have audited all security cameras and IoT gates in the last 15 minutes, and no slip-and-falls or perimeter alerts are active.",
-          topic: "incidents"
-        };
-      } else {
-        if (emergencyActive) {
-          return {
-            reply: `There is 1 active High-Severity incident: Crowd Surge at Gate B Concourse (Stage: ${simStage.toUpperCase()}). There are also 2 active medical slip-and-fall incidents registered in Section 114.`,
-            topic: "incidents"
-          };
-        }
-        return {
-          reply: "All sectors are reporting normal operations. Zero active medical or security incidents reported in the last 15 minutes.",
-          topic: "incidents"
-        };
-      }
-    }
-
-    if (activeTopic === "safest") {
-      if (isFollowUp) {
-        if (emergencyActive) {
-          return {
-            reply: "Executing this recommendation avoids gate queue spillages into the perimeter parking paths, which would otherwise delay ambulance access routes by up to 3 minutes.",
-            topic: "safest"
-          };
-        }
-        return {
-          reply: "This operational configuration maintains low gate scan delay (under 8s avg) while minimizing crowd friction index inside Section 4 concourses.",
-          topic: "safest"
-        };
-      } else {
-        if (emergencyActive) {
-          return {
-            reply: "I recommend maintaining the open status of the Gate C Bypass Lanes and keeping security patrol squad S-3 on site at Gate B to coordinate crowd dispersion.",
-            topic: "safest"
-          };
-        }
-        return {
-          reply: "Operations are stable. Safest path is to maintain the shift rotations of the 142 checked-in field supervisors and standby drone sweeps.",
-          topic: "safest"
-        };
-      }
-    }
-
-    if (activeTopic === "decision") {
-      if (isFollowUp) {
-        if (emergencyActive) {
-          return {
-            reply: "This decision was modeled against 5 historical congestion vectors. By utilizing Gate C's high-clearance capacity, we bypass the narrow concourse neck near Gate B completely.",
-            topic: "decision"
-          };
-        }
-        return {
-          reply: "The baseline layout scheduling was chosen to maximize entry velocity (avg 8.2s per scan) and maintain uniform density across all four gates.",
-          topic: "decision"
-        };
-      } else {
-        if (emergencyActive) {
-          return {
-            reply: "The decision to redirect Gate B traffic to Gate C was chosen because Gate C bypass lanes possess 98% clearance capacity, reducing Gate B congestion by an estimated 84% with low overall security risk.",
-            topic: "decision"
-          };
-        }
-        return {
-          reply: "My last operating decision was standard system synchronization of shifts. This keeps check-in gate processing times low (under 8s avg) with zero operational congestion.",
-          topic: "decision"
-        };
-      }
-    }
-
-    if (activeTopic === "volunteers") {
-      if (isFollowUp) {
-        return {
-          reply: `These ${kpis.activeVolunteers} supervisors are currently stationed at Gates A, B, and C to assist with ticket screening and crowd distribution.`,
-          topic: "volunteers"
-        };
-      }
       return {
-        reply: `Currently, there are ${kpis.activeVolunteers} safety supervisors and field personnel reporting active status. Shift rosters are synchronized.`,
-        topic: "volunteers"
+        reply: `Gate B congestion is currently normal (${kpis.crowdDensity}% average local density) with entry scan speeds operating at a stable 8s clearance rate. No anomalies detected.`,
+        topic: "gateB"
       };
     }
 
-    if (activeTopic === "health") {
-      if (isFollowUp) {
-        return {
-          reply: `The current ${kpis.venueHealth}% health index integrates noise decibels, heat spikes, fire alarm connectivity, and crowd density indexes.`,
-          topic: "health"
-        };
-      }
-      return {
-        reply: `The overall venue health score is currently at ${kpis.venueHealth}%. Crowd distribution stands at ${kpis.crowdDensity}% average capacity under a ${kpis.securityStatus} operating status.`,
-        topic: "health"
-      };
-    }
-
-    // Default natural diagnostic reply
+    // Unidentified Fallback Response
     return {
-      reply: `I have audited all telemetry channels. The stadium is running at ${kpis.crowdDensity}% congestion capacity under a ${kpis.securityStatus} status. What operational parameters would you like me to inspect?`,
+      reply: "What operational parameters would you like me to inspect?",
       topic: "general"
     };
   };
@@ -702,21 +678,97 @@ export default function OrganizerDashboard() {
     const userMsgId = `user-${Date.now()}`;
     const userMsg = { id: userMsgId, sender: "user" as const, text: promptText };
     
-    // Add temp AI placeholder
+    // Add temp AI placeholder with thinking initial values
     const aiMsgId = `ai-${Date.now()}`;
-    const tempAiMsg = { id: aiMsgId, sender: "ai" as const, text: "", isAnalyzing: true };
+    const tempAiMsg = { 
+      id: aiMsgId, 
+      sender: "ai" as const, 
+      text: "", 
+      isAnalyzing: true,
+      thinkingSteps: [],
+      progress: 0
+    };
 
     setCoPilotMessages(prev => [...prev, userMsg, tempAiMsg]);
     setIsChatAnalyzing(true);
 
-    setTimeout(() => {
-      const responseObj = generateAIResponse(promptText, lastTopic);
-      setLastTopic(responseObj.topic);
-      setCoPilotMessages(prev => 
-        prev.map(m => m.id === aiMsgId ? { ...m, text: responseObj.reply, isAnalyzing: false } : m)
-      );
-      setIsChatAnalyzing(false);
-    }, 1200);
+    // Predefined step list pools
+    const generalSteps = [
+      "Accessing live telemetry...",
+      "Reading CCTV analytics...",
+      "Checking IoT sensor network...",
+      "Evaluating crowd movement...",
+      "Comparing historical incidents..."
+    ];
+    const predictionSteps = [
+      "Forecasting crowd flow...",
+      "Running simulation...",
+      "Computing confidence score...",
+      "Analyzing transport schedules...",
+      "Interpolating crowd density vectors..."
+    ];
+    const emergencySteps = [
+      "Checking available responders...",
+      "Assessing evacuation routes...",
+      "Calculating response time...",
+      "Mapping hazard zones...",
+      "Checking resource dispatch latency..."
+    ];
+
+    // Determine query type
+    const queryLower = promptText.toLowerCase();
+    const isPredictionQuery = queryLower.includes("predict") || queryLower.includes("bottleneck") || queryLower.includes("forecast") || queryLower.includes("future") || queryLower.includes("projection");
+    const isEmergencyQuery = emergencyActive || queryLower.includes("incident") || queryLower.includes("emergency") || queryLower.includes("risk") || queryLower.includes("danger") || queryLower.includes("hazard") || queryLower.includes("alert");
+
+    let pool: string[] = [];
+    if (isPredictionQuery) {
+      pool = [...predictionSteps, ...generalSteps];
+    } else if (isEmergencyQuery) {
+      pool = [...emergencySteps, ...generalSteps];
+    } else {
+      pool = [...generalSteps];
+    }
+
+    // Shuffle pool and select 5 to 7 steps
+    const shuffled = [...pool].sort(() => 0.5 - Math.random());
+    const count = 5 + Math.floor(Math.random() * 3); // 5, 6, or 7
+    const chosenSteps = shuffled.slice(0, count - 1);
+    chosenSteps.push("Generating operational recommendation...");
+
+    let stepIndex = 0;
+    
+    const runStep = () => {
+      if (stepIndex < chosenSteps.length) {
+        const progressVal = Math.round(((stepIndex + 1) / chosenSteps.length) * 100);
+        setCoPilotMessages(prev => 
+          prev.map(m => m.id === aiMsgId ? { 
+            ...m, 
+            thinkingSteps: chosenSteps.slice(0, stepIndex + 1),
+            progress: progressVal
+          } : m)
+        );
+        stepIndex++;
+        const nextDelay = 400 + Math.floor(Math.random() * 300); // 400-700ms
+        setTimeout(runStep, nextDelay);
+      } else {
+        const responseObj = generateAIResponse(promptText, lastTopic);
+        setLastTopic(responseObj.topic);
+        setCoPilotMessages(prev => 
+          prev.map(m => m.id === aiMsgId ? { 
+            ...m, 
+            text: responseObj.reply, 
+            isAnalyzing: false,
+            thinkingSteps: undefined,
+            progress: undefined
+          } : m)
+        );
+        setIsChatAnalyzing(false);
+      }
+    };
+
+    // Trigger first step
+    const firstDelay = 400 + Math.floor(Math.random() * 300);
+    setTimeout(runStep, firstDelay);
   };
 
   const handleResetSimulator = () => {
@@ -798,6 +850,14 @@ export default function OrganizerDashboard() {
               <Bot className="w-3.5 h-3.5" />
               AI Co-Pilot
             </button>
+
+            <button 
+              onClick={() => setIsBriefingOpen(true)}
+              className="px-4 py-1.5 bg-gradient-to-r from-cyan-600/20 to-purple-600/20 hover:from-cyan-600/30 hover:to-purple-600/30 border border-purple-500/30 text-purple-400 rounded-lg flex items-center gap-1.5 transition-all font-semibold cursor-pointer select-none"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              🎤 Generate Executive Briefing
+            </button>
             {emergencyActive && (
               <button 
                 onClick={handleResetSimulator}
@@ -833,16 +893,30 @@ export default function OrganizerDashboard() {
           {/* Details Side Panel on Right (Span 4) */}
           <div className="lg:col-span-4 flex flex-col gap-3">
             <h2 className="font-display font-black text-xs text-slate-400 uppercase tracking-widest mb-1">
-              Telemetry Inspector
+              {!selectedEntity && (emergencyActive || isSimulating || isReplaying || isPredictiveMode)
+                ? "Autonomous Plan"
+                : "Telemetry Inspector"}
             </h2>
-            <TelemetryInspector 
-              selectedEntity={selectedEntity}
-              emergencyActive={emergencyActive}
-              onClose={() => {
-                setSelectedEntity(null);
-                setSelectedEntityType(null);
-              }}
-            />
+            {!selectedEntity && (emergencyActive || isSimulating || isReplaying || isPredictiveMode) ? (
+              <AutonomousMissionPlanner
+                emergencyActive={emergencyActive}
+                isSimulating={isSimulating}
+                isReplaying={isReplaying}
+                simSeconds={simSeconds}
+                isPredictiveMode={isPredictiveMode}
+                predictOffset={predictOffset}
+                simStage={simStage}
+              />
+            ) : (
+              <TelemetryInspector 
+                selectedEntity={selectedEntity}
+                emergencyActive={emergencyActive}
+                onClose={() => {
+                  setSelectedEntity(null);
+                  setSelectedEntityType(null);
+                }}
+              />
+            )}
           </div>
         </section>
 
@@ -1186,87 +1260,10 @@ export default function OrganizerDashboard() {
         {/* AI Reasoning Explain Modal */}
         <AnimatePresence>
           {selectedRec && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                transition={{ type: "spring", stiffness: 100, damping: 15 }}
-                className="max-w-lg w-full glassmorphism rounded-2xl border border-white/10 p-6 relative shadow-2xl text-left"
-              >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-cyan-600 to-purple-600 opacity-5 blur-2xl pointer-events-none"></div>
-
-                <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-4">
-                  <div className="flex items-center gap-2">
-                    <BrainCircuit className="w-5 h-5 text-cyan-400 animate-pulse" />
-                    <h4 className="font-display font-black text-sm text-white uppercase tracking-widest">
-                      AI Decision Analysis Engine
-                    </h4>
-                  </div>
-                  <button 
-                    onClick={() => setSelectedRec(null)}
-                    className="p-1 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="space-y-4 text-xs sm:text-sm">
-                  {/* Decision Name */}
-                  <div>
-                    <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block mb-1">PROPOSED DECISION</span>
-                    <p className="text-white font-bold text-sm leading-relaxed">{selectedRec.title}</p>
-                  </div>
-
-                  {/* Telemetry projections parameters grid */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-white/5 border border-white/5 rounded-xl p-3">
-                      <span className="text-[9px] text-slate-500 block uppercase font-bold tracking-wider mb-1">Confidence</span>
-                      <span className="text-cyan-400 font-mono text-xs font-black">{selectedRec.confidence}%</span>
-                    </div>
-                    <div className="bg-white/5 border border-white/5 rounded-xl p-3">
-                      <span className="text-[9px] text-slate-500 block uppercase font-bold tracking-wider mb-1">Risk Level</span>
-                      <span className={`font-mono text-xs font-black uppercase ${
-                        selectedRec.riskLevel === "CRITICAL" || selectedRec.riskLevel === "HIGH" 
-                          ? "text-red-400" 
-                          : selectedRec.riskLevel === "MODERATE"
-                          ? "text-amber-400"
-                          : "text-emerald-400"
-                      }`}>{selectedRec.riskLevel}</span>
-                    </div>
-                    <div className="bg-white/5 border border-white/5 rounded-xl p-3">
-                      <span className="text-[9px] text-slate-500 block uppercase font-bold tracking-wider mb-1">Est. Recovery</span>
-                      <span className="text-purple-400 font-mono text-xs font-black">{selectedRec.recoveryTime}</span>
-                    </div>
-                  </div>
-
-                  {/* Expected Impact Card */}
-                  <div className="bg-white/5 border border-white/5 rounded-xl p-3">
-                    <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider mb-1">Expected Impact</span>
-                    <p className="text-slate-300 font-mono text-[11px] leading-relaxed">
-                      {selectedRec.expectedImpact}
-                    </p>
-                  </div>
-
-                  {/* AI Reasoning (Decision logic) */}
-                  <div className="space-y-1 bg-cyan-950/15 border border-cyan-800/10 rounded-xl p-4">
-                    <span className="text-[10px] text-cyan-400 uppercase tracking-widest font-black block mb-1">AI Decision Reasoning</span>
-                    <p className="text-slate-300 text-xs leading-relaxed font-sans">
-                      {selectedRec.reasoning}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex justify-end">
-                  <button 
-                    onClick={() => setSelectedRec(null)}
-                    className="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-500 hover:to-purple-500 text-white rounded-xl text-xs font-semibold transition-all shadow-lg cursor-pointer"
-                  >
-                    Acknowledge Projections
-                  </button>
-                </div>
-              </motion.div>
-            </div>
+            <RecommendationExplainer
+              recommendation={selectedRec}
+              onClose={() => setSelectedRec(null)}
+            />
           )}
         </AnimatePresence>
         {/* Stage 1: Emergency Alert Scanning Modal */}
@@ -1669,7 +1666,7 @@ export default function OrganizerDashboard() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
               transition={{ type: "spring", stiffness: 120, damping: 18 }}
-              className="fixed right-0 top-0 h-screen w-[380px] sm:w-[420px] bg-[#030014]/90 backdrop-blur-md border-l border-white/10 z-50 flex flex-col p-6 shadow-2xl text-left select-none"
+              className="fixed right-0 top-0 h-screen w-[380px] sm:w-[420px] bg-[#030014]/95 backdrop-blur-md border-l border-cyan-500/20 z-50 flex flex-col p-6 shadow-[0_0_40px_rgba(6,182,212,0.15)] text-left select-none animate-border-glow"
             >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
@@ -1716,9 +1713,40 @@ export default function OrganizerDashboard() {
                         : "bg-white/5 border-white/5 text-slate-200 rounded-tl-none"
                     }`}>
                       {msg.isAnalyzing ? (
-                        <div className="flex items-center gap-2 text-cyan-400 select-none animate-pulse">
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Analyzing Stadium...</span>
+                        <div className="flex flex-col gap-2.5 min-w-[200px] select-none text-left">
+                          {/* Pulsing indicator */}
+                          <div className="flex items-center gap-2 text-cyan-400 font-bold tracking-wider text-[10px] animate-pulse">
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            <span>CO-PILOT REASONING...</span>
+                          </div>
+
+                          {/* Reasoning steps logs list */}
+                          <div className="space-y-1.5 border-l border-cyan-500/20 pl-2.5 py-1">
+                            {msg.thinkingSteps && msg.thinkingSteps.map((step, idx) => (
+                              <motion.div
+                                key={idx}
+                                initial={{ opacity: 0, x: -5 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5"
+                              >
+                                <span className="text-cyan-500">▶</span> {step}
+                              </motion.div>
+                            ))}
+                          </div>
+
+                          {/* Cyberpunk Progress Bar */}
+                          <div className="flex flex-col gap-1 mt-1">
+                            <div className="w-full bg-slate-950/80 rounded-full h-1 border border-white/5 overflow-hidden">
+                              <div 
+                                className="bg-gradient-to-r from-cyan-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                                style={{ width: `${msg.progress || 0}%` }}
+                              />
+                            </div>
+                            <div className="flex justify-between items-center text-[8px] text-slate-500 font-mono tracking-wider">
+                              <span>PROCESSING</span>
+                              <span>{msg.progress || 0}%</span>
+                            </div>
+                          </div>
                         </div>
                       ) : (
                         msg.text
@@ -1734,13 +1762,14 @@ export default function OrganizerDashboard() {
                 <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest font-bold">Suggested Protocols</span>
                 <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
                   {[
-                    "Why is Gate B congested?",
-                    "Predict the next bottleneck.",
-                    "Show active incidents.",
-                    "Recommend the safest action.",
-                    "Explain your previous decision.",
-                    "How many volunteers are active?",
-                    "Show overall stadium health."
+                    "Provide an executive briefing",
+                    "Give me an operational summary",
+                    "Audit current stadium risks",
+                    "Predict next operations bottleneck",
+                    "Report on volunteer staffing",
+                    "What is the action plan next?",
+                    "Explain recommendation reasoning",
+                    "Check weather forecast details"
                   ].map((prompt, idx) => (
                     <button
                       key={idx}
@@ -1785,6 +1814,16 @@ export default function OrganizerDashboard() {
           </>
         )}
       </AnimatePresence>
+
+      {/* AI Executive Briefing Modal Overlay */}
+      <ExecutiveBriefingModal
+        isOpen={isBriefingOpen}
+        onClose={() => setIsBriefingOpen(false)}
+        kpis={kpis}
+        emergencyActive={emergencyActive}
+        isPredictiveMode={isPredictiveMode}
+        predictOffset={predictOffset}
+      />
     </div>
   );
 }
