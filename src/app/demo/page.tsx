@@ -2,13 +2,13 @@
 
 import { motion } from "framer-motion";
 import { 
-  User, 
   Shield, 
   Activity, 
-  HeartHandshake, 
   Sliders, 
   ArrowLeft,
-  Cpu
+  Cpu,
+  Car,
+  Briefcase
 } from "lucide-react";
 import Link from "next/link";
 
@@ -35,54 +35,54 @@ const cardVariants = {
 export default function DemoPage() {
   const roles = [
     {
-      title: "Fan",
-      emoji: "👤",
-      icon: User,
-      description: "Navigate the stadium, find seats, order food, ask AI questions.",
-      buttonText: "Enter Dashboard",
-      href: "/dashboard/fan",
-      color: "from-blue-500 to-cyan-400",
-      glowColor: "rgba(59,130,246,0.25)"
+      title: "Organizer",
+      emoji: "🏟",
+      icon: Sliders,
+      description: "Access the full Mission Control dashboard controlling the entire stadium.",
+      buttonText: "Launch Organizer",
+      href: "/dashboard/organizer?role=organizer",
+      color: "from-purple-600 to-pink-500",
+      glowColor: "rgba(168,85,247,0.3)"
     },
     {
-      title: "Security",
+      title: "Security Commander",
       emoji: "🛡",
       icon: Shield,
-      description: "Monitor crowd congestion, receive alerts and coordinate incidents.",
-      buttonText: "Enter Dashboard",
-      href: "/dashboard/security",
+      description: "Monitor crowd density, active incidents, and coordinate response patrols.",
+      buttonText: "Launch Security",
+      href: "/dashboard/organizer?role=security",
       color: "from-red-500 to-purple-500",
       glowColor: "rgba(239,68,68,0.25)"
     },
     {
-      title: "Medical Team",
+      title: "Medical Commander",
       emoji: "🚑",
       icon: Activity,
-      description: "Track emergencies, locate patients and optimize response time.",
-      buttonText: "Enter Dashboard",
-      href: "/dashboard/medical",
+      description: "Track medical emergencies, locate cases, and monitor squad response times.",
+      buttonText: "Launch Medical",
+      href: "/dashboard/organizer?role=medical",
       color: "from-cyan-400 to-teal-400",
       glowColor: "rgba(6,182,212,0.25)"
     },
     {
-      title: "Volunteer",
-      emoji: "🙋",
-      icon: HeartHandshake,
-      description: "Receive AI tasks, guide visitors and assist operations.",
-      buttonText: "Enter Dashboard",
-      href: "/dashboard/volunteer",
+      title: "Transport Manager",
+      emoji: "🚌",
+      icon: Car,
+      description: "Monitor parking occupancy, traffic heatmaps, and shuttle coordinates.",
+      buttonText: "Launch Transport",
+      href: "/dashboard/organizer?role=transport",
       color: "from-emerald-500 to-green-400",
       glowColor: "rgba(16,185,129,0.25)"
     },
     {
-      title: "Organizer",
-      emoji: "🏟",
-      icon: Sliders,
-      description: "Access the AI Chief Operating Officer dashboard controlling the entire stadium.",
-      buttonText: "Launch AI COO",
-      href: "/dashboard/organizer",
-      color: "from-purple-600 to-pink-500",
-      glowColor: "rgba(168,85,247,0.3)"
+      title: "Executive",
+      emoji: "👔",
+      icon: Briefcase,
+      description: "View financial protection, AI accuracy metrics, and safety briefing status.",
+      buttonText: "Launch Executive",
+      href: "/dashboard/organizer?role=executive",
+      color: "from-yellow-500 to-amber-500",
+      glowColor: "rgba(245,158,11,0.25)"
     }
   ];
 

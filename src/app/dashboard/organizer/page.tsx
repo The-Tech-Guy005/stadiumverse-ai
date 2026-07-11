@@ -75,6 +75,19 @@ export default function OrganizerDashboard() {
   const [isChatAnalyzing, setIsChatAnalyzing] = useState(false);
   const [lastTopic, setLastTopic] = useState<string | null>(null);
   const [isBriefingOpen, setIsBriefingOpen] = useState(false);
+  const [activeRole, setActiveRole] = useState<"organizer" | "security" | "medical" | "transport" | "executive">("organizer");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const roleParam = params.get("role");
+      if (roleParam === "security" || roleParam === "medical" || roleParam === "transport" || roleParam === "executive") {
+        setActiveRole(roleParam as any);
+      } else {
+        setActiveRole("organizer");
+      }
+    }
+  }, []);
   const [coPilotMessages, setCoPilotMessages] = useState<Array<{
     id: string;
     sender: "user" | "ai";
@@ -839,9 +852,24 @@ export default function OrganizerDashboard() {
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               <span>{currentTime || "15:46:18"}</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/5">
+             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
               <span>LATENCY: 12ms</span>
+            </div>
+
+            <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/5 rounded-lg select-none">
+              <span className="text-slate-500 uppercase tracking-widest text-[9px] font-bold">ROLE:</span>
+              <select
+                value={activeRole}
+                onChange={(e) => setActiveRole(e.target.value as any)}
+                className="bg-transparent text-white text-xs font-semibold focus:outline-none font-mono cursor-pointer"
+              >
+                <option value="organizer" className="bg-[#030014] text-white">🏟 Organizer</option>
+                <option value="security" className="bg-[#030014] text-white">🛡 Security Commander</option>
+                <option value="medical" className="bg-[#030014] text-white">🚑 Medical Commander</option>
+                <option value="transport" className="bg-[#030014] text-white">🚌 Transport Manager</option>
+                <option value="executive" className="bg-[#030014] text-white">👔 Executive</option>
+              </select>
             </div>
             <button 
               onClick={() => setIsCoPilotOpen(true)}
@@ -923,8 +951,10 @@ export default function OrganizerDashboard() {
         {/* Main Grid: 3-column Layout */}
         <main className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start flex-grow z-10">
           
-          {/* Left Column: KPI metrics (Span 4) */}
-          <div className="lg:col-span-4 flex flex-col gap-6 w-full">
+          {activeRole === "organizer" && (
+            <>
+              {/* Left Column: KPI metrics (Span 4) */}
+              <div className="lg:col-span-4 flex flex-col gap-6 w-full">
             <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-6">
               <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
                 Telemetry & KPIs
@@ -1233,7 +1263,456 @@ export default function OrganizerDashboard() {
               </div>
             </div>
           </div>
+            </>
+          )}
 
+          {/* Security Commander View */}
+          {activeRole === "security" && (
+            <>
+              {/* Security Left Column: Threat Level & Active Alerts (Span 4) */}
+              <div className="lg:col-span-4 flex flex-col gap-6 w-full">
+                {/* Threat Level */}
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Threat Level Indicator
+                  </h3>
+                  <div className="flex flex-col items-center justify-center p-4 py-6 bg-slate-950/40 rounded-2xl border border-white/5 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-radial-gradient from-red-500/5 to-transparent pointer-events-none" />
+                    <span className="text-[10px] text-slate-500 font-mono tracking-widest uppercase mb-1">STADIUM LEVEL STATE</span>
+                    <span className={`text-2xl font-black font-display tracking-tight uppercase ${
+                      emergencyActive ? "text-red-500 animate-pulse" : "text-emerald-400"
+                    }`}>
+                      {emergencyActive ? "Severe // Code Red" : "Low // Safe"}
+                    </span>
+                    <div className="w-full bg-slate-900 rounded-full h-2 mt-4 overflow-hidden border border-white/5">
+                      <div 
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          emergencyActive ? "bg-red-500 w-full" : "bg-emerald-500 w-[15%]"
+                        }`} 
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Active Security Alerts */}
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Active Security Alerts
+                  </h3>
+                  <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                    {emergencyActive ? (
+                      <>
+                        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-left animate-pulse">
+                          <div className="flex justify-between text-[9px] font-bold text-red-400 mb-1">
+                            <span>ALERT // CROWD SURGE</span>
+                            <span>ACTIVE</span>
+                          </div>
+                          <p className="text-[10px] text-slate-300 font-mono">
+                            Severe crowd bottleneck detected at Gate B concourse. Density at 91%.
+                          </p>
+                        </div>
+                        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-left">
+                          <div className="flex justify-between text-[9px] font-bold text-amber-400 mb-1">
+                            <span>WARNING // INGRESS</span>
+                            <span>ONGOING</span>
+                          </div>
+                          <p className="text-[10px] text-slate-300 font-mono">
+                            East Parking flow redirection active. Signage delay warnings activated.
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="p-4 text-center text-slate-500 text-xs py-8">
+                        No active security threat alerts. System standing by...
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Security Center Column: CCTV Grid (Span 5) */}
+              <div className="lg:col-span-5 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    CCTV Operations Grid
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    {[
+                      { name: "CAM-01 Entrance Gate A", status: "ONLINE", feed: "Concourse Inflow Normal" },
+                      { name: "CAM-02 Gate B Bypass", status: emergencyActive ? "OVERFLOW ALERT" : "ONLINE", feed: emergencyActive ? "Spiking Crowd Packing" : "Crowd Stream Stable" },
+                      { name: "CAM-03 East Shuttle Hub", status: "ONLINE", feed: "Bus Arrivals Queueing" },
+                      { name: "CAM-04 Section 108", status: "ONLINE", feed: "Thermal Vitals Nominal" }
+                    ].map((cam, idx) => (
+                      <div key={idx} className="bg-slate-950/60 border border-white/5 rounded-xl p-3 flex flex-col justify-between h-[120px] relative overflow-hidden group hover:border-cyan-500/30 transition-colors">
+                        {/* Animated CCTV scanlines */}
+                        <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,3px_100%] pointer-events-none opacity-40 animate-pulse" />
+                        <div className="flex justify-between items-center text-[8px] font-mono font-bold">
+                          <span className="text-slate-400">{cam.name}</span>
+                          <span className={cam.status.includes("ALERT") ? "text-red-400 animate-pulse" : "text-emerald-400"}>
+                            ● {cam.status}
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center flex-grow">
+                          <span className="text-[10px] text-cyan-400/80 font-mono tracking-widest uppercase">
+                            {cam.feed}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[7px] text-slate-500 font-mono">
+                          <span>FPS: 30.0</span>
+                          <span>HD FEED</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Security Right Column: Patrol Deployment (Span 3) */}
+              <div className="lg:col-span-3 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Patrol Deployment
+                  </h3>
+                  <div className="space-y-3.5">
+                    {[
+                      { id: "PATROL S-1", status: "STANDBY", location: "Sector 2 North Gate", color: "text-slate-400" },
+                      { id: "PATROL S-2", status: "ACTIVE PATROL", location: "Concourse Sector 3", color: "text-cyan-400" },
+                      { id: "PATROL S-3", status: emergencyActive ? "DISPATCHED" : "STANDBY", location: emergencyActive ? "Gate B Bottleneck" : "Sector 1 West", color: emergencyActive ? "text-red-400 animate-pulse" : "text-slate-400" }
+                    ].map((squad, idx) => (
+                      <div key={idx} className="p-3 bg-white/5 border border-white/5 rounded-xl flex justify-between items-start text-left">
+                        <div>
+                          <span className="text-[9px] text-slate-500 font-bold block">{squad.id}</span>
+                          <span className="text-[10px] text-white font-semibold">{squad.location}</span>
+                        </div>
+                        <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                          squad.status === "DISPATCHED"
+                            ? "bg-red-500/10 border-red-500/20 text-red-400"
+                            : squad.status === "ACTIVE PATROL"
+                            ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+                            : "bg-white/5 border-white/10 text-slate-400"
+                        }`}>
+                          {squad.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Medical Commander View */}
+          {activeRole === "medical" && (
+            <>
+              {/* Medical Left Column: KPIs & Active Cases (Span 4) */}
+              <div className="lg:col-span-4 flex flex-col gap-6 w-full">
+                {/* Medical Response latency */}
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Response Diagnostics
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-slate-950/40 border border-white/5 rounded-xl p-3 text-left">
+                      <span className="text-[8px] text-slate-500 block uppercase font-bold tracking-wider mb-1">AVG RESPONSE TIME</span>
+                      <span className="text-cyan-400 font-mono text-lg font-black">
+                        {emergencyActive ? "28.5s" : "12.0s"}
+                      </span>
+                    </div>
+                    <div className="bg-slate-950/40 border border-white/5 rounded-xl p-3 text-left">
+                      <span className="text-[8px] text-slate-500 block uppercase font-bold tracking-wider mb-1">TRIAGE CASES ACTIVE</span>
+                      <span className="text-white font-mono text-lg font-black">
+                        {emergencyActive ? "2 Cases" : "0 Cases"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Active Cases */}
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Active Triage Cases
+                  </h3>
+                  <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1">
+                    {emergencyActive ? (
+                      <>
+                        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-left animate-pulse">
+                          <div className="flex justify-between text-[9px] font-bold text-red-400 mb-1">
+                            <span>CASE #142 // HEAT EXHAUSTION</span>
+                            <span>DISPATCHED</span>
+                          </div>
+                          <p className="text-[10px] text-slate-300 font-mono">
+                            Section 108: Fan reports dizziness. Heat index local 104F. Squad M-3 responding.
+                          </p>
+                        </div>
+                        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-left">
+                          <div className="flex justify-between text-[9px] font-bold text-amber-400 mb-1">
+                            <span>CASE #143 // MINOR SPRAIN</span>
+                            <span>DEPLOYING</span>
+                          </div>
+                           <p className="text-[10px] text-slate-300 font-mono">
+                            Gate B Bypass Corridor: Fan slipped on pedestrian stairs. Squad M-2 deploying.
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="p-4 text-center text-slate-500 text-xs py-8">
+                        All sectors cleared. No active medical triage incidents.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Medical Center Column: Medical Teams Board (Span 5) */}
+              <div className="lg:col-span-5 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Medical Dispatch Board
+                  </h3>
+                  <div className="space-y-4">
+                    {[
+                      { id: "SQUAD M-1", status: "STANDBY", zone: "Central Medical Station", capacity: "100%" },
+                      { id: "SQUAD M-2", status: emergencyActive ? "ACTIVE ON-SITE" : "STANDBY", zone: emergencyActive ? "Gate B Redirection Area" : "West Side First Aid Station", capacity: emergencyActive ? "75%" : "100%" },
+                      { id: "SQUAD M-3", status: emergencyActive ? "RESPONDING" : "STANDBY", zone: emergencyActive ? "Section 108 Corridor" : "East Gate Medical post", capacity: emergencyActive ? "50%" : "100%" }
+                    ].map((team, idx) => (
+                      <div key={idx} className="p-4 bg-slate-950/30 border border-white/5 rounded-2xl flex justify-between items-center text-left hover:border-cyan-500/20 transition-colors">
+                        <div>
+                          <span className="text-[9px] text-slate-500 font-bold block">{team.id}</span>
+                          <span className="text-xs text-white font-bold block">{team.zone}</span>
+                          <span className="text-[9px] text-slate-400 font-mono">Resource Load: {team.capacity}</span>
+                        </div>
+                        <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                          team.status === "RESPONDING"
+                            ? "bg-red-500/10 border-red-500/20 text-red-400 animate-pulse"
+                            : team.status.includes("ACTIVE")
+                            ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+                            : "bg-white/5 border-white/10 text-slate-400"
+                        }`}>
+                          {team.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Medical Right Column: Ambulance Tracking (Span 3) */}
+              <div className="lg:col-span-3 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Ambulance Tracker
+                  </h3>
+                  <div className="space-y-3">
+                    {[
+                      { id: "AMB-01 Emergency Squad", status: "STANDBY", eta: "0.0 min", location: "Central Hub" },
+                      { id: "AMB-02 Rapid Transit", status: emergencyActive ? "DISPATCHED" : "STANDBY", eta: emergencyActive ? "3.2 min" : "0.0 min", location: emergencyActive ? "Section 108 Gate B" : "East Car Park Bay" }
+                    ].map((amb, idx) => (
+                      <div key={idx} className="p-3 bg-white/5 border border-white/5 rounded-xl text-left">
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-[9px] text-slate-500 font-bold">{amb.id}</span>
+                          <span className={`text-[8px] font-bold px-1 rounded ${
+                            amb.status === "DISPATCHED" ? "text-red-400 bg-red-950/20" : "text-slate-400 bg-white/5"
+                          }`}>{amb.status}</span>
+                        </div>
+                        <p className="text-[10px] text-slate-300 font-semibold block">{amb.location}</p>
+                        <span className="text-[9px] text-cyan-400 font-mono">ETA: {amb.eta}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Transport Manager View */}
+          {activeRole === "transport" && (
+            <>
+              {/* Transport Left Column: Parking Status (Span 4) */}
+              <div className="lg:col-span-4 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Parking Status
+                  </h3>
+                  <div className="space-y-4">
+                    {[
+                      { name: "West Lot (Ingress Redirection)", occupancy: kpis.parkingOccupancy, color: "from-cyan-500 to-blue-500" },
+                      { name: "East Lot (Priority Exit Access)", occupancy: Math.max(0, Math.min(kpis.parkingOccupancy - 12, 100)), color: "from-purple-500 to-pink-500" }
+                    ].map((lot, idx) => (
+                      <div key={idx} className="flex flex-col gap-2">
+                        <div className="flex justify-between text-xs font-semibold">
+                          <span className="text-slate-400">{lot.name}</span>
+                          <span className="text-white font-mono">{lot.occupancy}%</span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-white/5">
+                          <div 
+                            className={`h-full bg-gradient-to-r ${lot.color} rounded-full transition-all duration-500`}
+                            style={{ width: `${lot.occupancy}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Transport Center Column: Flow Heatmaps (Span 5) */}
+              <div className="lg:col-span-5 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Ingress & Flow Heatmaps
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    {[
+                      { gate: "Gate A Ingress Velocity", rate: "4.8 fans/sec", status: "OPTIMAL" },
+                      { gate: "Gate B Redirection Flow", rate: emergencyActive ? "0.2 fans/sec" : "5.1 fans/sec", status: emergencyActive ? "BLOCKED" : "OPTIMAL" },
+                      { gate: "Gate C Redirection Flow", rate: emergencyActive ? "9.4 fans/sec" : "1.2 fans/sec", status: emergencyActive ? "PEAK LOAD" : "NOMINAL" },
+                      { gate: "Parking Shuttle Inflow", rate: "+45 cars/min", status: "HIGH VELOCITY" }
+                    ].map((flow, idx) => (
+                      <div key={idx} className="bg-slate-950/40 border border-white/5 rounded-xl p-3 flex flex-col justify-between text-left h-[100px]">
+                        <span className="text-[9px] text-slate-500 font-bold block">{flow.gate}</span>
+                        <span className="text-xs text-white font-black font-mono">{flow.rate}</span>
+                        <span className={`text-[8px] font-mono font-bold px-1 py-0.5 rounded border self-start ${
+                          flow.status.includes("PEAK") || flow.status.includes("BLOCKED")
+                            ? "bg-red-500/10 border-red-500/20 text-red-400"
+                            : flow.status.includes("HIGH")
+                            ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
+                            : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                        }`}>
+                          {flow.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Transport Right Column: Shuttle Coordinates (Span 3) */}
+              <div className="lg:col-span-3 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Active Shuttles
+                  </h3>
+                  <div className="space-y-3.5">
+                    {[
+                      { id: "SHUTTLE ALPHA", status: "TRANSIT", load: "78%", eta: "2.0 min" },
+                      { id: "SHUTTLE BETA", status: "LOADING", load: "92%", eta: "0.5 min" },
+                      { id: "SHUTTLE GAMMA", status: "STANDBY", load: "0%", eta: "N/A" }
+                    ].map((shuttle, idx) => (
+                      <div key={idx} className="p-3 bg-white/5 border border-white/5 rounded-xl flex justify-between items-start text-left">
+                        <div>
+                          <span className="text-[9px] text-slate-500 font-bold block">{shuttle.id}</span>
+                          <span className="text-[10px] text-white font-semibold">Load factor: {shuttle.load}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded border block mb-1 text-center bg-cyan-500/10 border-cyan-500/20 text-cyan-400">
+                            {shuttle.status}
+                          </span>
+                          <span className="text-[8px] text-slate-500 font-mono">ETA: {shuttle.eta}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Executive View */}
+          {activeRole === "executive" && (
+            <>
+              {/* Executive Left Column: Revenue & Venue Health (Span 4) */}
+              <div className="lg:col-span-4 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Executive Diagnostics
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-slate-950/40 border border-white/5 rounded-xl p-3 text-left">
+                      <span className="text-[8px] text-slate-500 block uppercase font-bold tracking-wider mb-1">REVENUE PROTECTED</span>
+                      <span className="text-emerald-400 font-mono text-lg font-black">
+                        $1,420,000
+                      </span>
+                    </div>
+                    <div className="bg-slate-950/40 border border-white/5 rounded-xl p-3 text-left">
+                      <span className="text-[8px] text-slate-500 block uppercase font-bold tracking-wider mb-1">VENUE HEALTH SCORE</span>
+                      <span className="text-cyan-400 font-mono text-lg font-black">
+                        {kpis.venueHealth}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Risk Score */}
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    Calculated Risk Score
+                  </h3>
+                  <div className="flex flex-col items-center justify-center p-4 py-6 bg-slate-950/40 rounded-2xl border border-white/5 relative">
+                    <span className="text-[10px] text-slate-500 font-mono tracking-widest uppercase mb-1">AI COMBINED RISK</span>
+                    <span className={`text-2xl font-black font-display tracking-tight uppercase ${
+                      emergencyActive ? "text-red-500 animate-pulse" : "text-emerald-400"
+                    }`}>
+                      {emergencyActive ? "88% Spike" : "12% Optimal"}
+                    </span>
+                    <div className="w-full bg-slate-900 rounded-full h-2 mt-4 overflow-hidden border border-white/5">
+                      <div 
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          emergencyActive ? "bg-red-500 w-[88%]" : "bg-emerald-500 w-[12%]"
+                        }`} 
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Executive Center Column: AI Accuracy (Span 5) */}
+              <div className="lg:col-span-5 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
+                  <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3">
+                    AI Decision Quality
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="p-4 bg-slate-950/30 border border-white/5 rounded-2xl flex justify-between items-center text-left">
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-bold block">MODEL PREDICTIVE RATING</span>
+                        <span className="text-xs text-white font-bold block">Telemetry Decision Engine v2.1</span>
+                      </div>
+                      <span className="text-cyan-400 font-mono text-sm font-black">99.0% ACCURACY</span>
+                    </div>
+
+                    <div className="p-4 bg-slate-950/30 border border-white/5 rounded-2xl flex justify-between items-center text-left">
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-bold block">IOT SYNC FEED STATUS</span>
+                        <span className="text-xs text-white font-bold block">1,240 Nodes reporting logs</span>
+                      </div>
+                      <span className="text-emerald-400 font-mono text-sm font-black">ACTIVE</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Executive Right Column: Executive Control Deck (Span 3) */}
+              <div className="lg:col-span-3 flex flex-col gap-6 w-full">
+                <div className="glassmorphism rounded-2xl border border-white/10 p-6 flex flex-col gap-4 h-full justify-between min-h-[220px]">
+                  <div>
+                    <h3 className="font-display font-bold text-white text-sm uppercase tracking-wider border-b border-white/5 pb-3 mb-4">
+                      Executive Control
+                    </h3>
+                    <p className="text-[10px] text-slate-400 leading-relaxed font-sans mb-4">
+                      Generate, inspect, and sign off on active operations executive briefings for board review.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setIsBriefingOpen(true)}
+                    className="w-full py-3 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white rounded-xl text-xs font-semibold transition-all shadow-lg cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <FileText className="w-4 h-4" />
+                    🎤 Generate Briefing
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </main>
 
         {/* Bottom Simulate Emergency Button Area */}

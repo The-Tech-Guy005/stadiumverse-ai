@@ -45,14 +45,22 @@ export default function SecurityDashboard() {
           The Security control panel—including real-time CCTV heatmaps, automated drone patrol routing, and gate incident dispatches—is scheduled for the next operational release.
         </p>
 
-        {/* Action Button */}
-        <Link
-          href="/demo"
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 w-full sm:w-auto bg-white/5 border border-white/10 hover:bg-white/10 text-white font-semibold rounded-xl backdrop-blur-md transition-all duration-300 hover:scale-[1.02] group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Back to Role Selection
-        </Link>
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <Link
+            href="/dashboard/organizer?role=security"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 w-full sm:w-auto bg-gradient-to-r from-red-600 to-rose-600 text-white font-semibold rounded-xl transition-all duration-300 hover:scale-[1.02] shadow-[0_0_20px_rgba(239,68,68,0.2)] hover:shadow-[0_0_30px_rgba(239,68,68,0.3)]"
+          >
+            Launch Security Mission Control
+          </Link>
+          <Link
+            href="/demo"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 w-full sm:w-auto bg-white/5 border border-white/10 hover:bg-white/10 text-white font-semibold rounded-xl backdrop-blur-md transition-all duration-300 hover:scale-[1.02] group"
+          >
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+            Back to Role Selection
+          </Link>
+        </div>
       </m.div>
     </div>
   );
