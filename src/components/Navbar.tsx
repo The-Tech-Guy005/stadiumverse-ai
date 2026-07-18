@@ -74,7 +74,7 @@ export default function Navbar() {
               className="relative inline-flex items-center justify-center p-0.5 mb-2 me-2 overflow-hidden text-sm font-semibold rounded-lg group bg-gradient-to-br from-cyan-500 to-purple-600 group-hover:from-cyan-500 group-hover:to-purple-600 text-white focus:ring-2 focus:outline-none focus:ring-cyan-800"
             >
               <span className="relative px-6 py-2 transition-all ease-in duration-75 bg-slate-950 rounded-md group-hover:bg-opacity-0">
-                Launch Demo
+                🚀 Launch Mission Control
               </span>
             </Link>
           </div>
@@ -116,7 +116,7 @@ export default function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center py-3 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-semibold rounded-lg shadow-[0_0_15px_rgba(6,182,212,0.25)] transition-all"
               >
-                Launch Demo
+                🚀 Launch Mission Control
               </Link>
             </div>
           </motion.div>

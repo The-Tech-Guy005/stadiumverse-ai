@@ -94,7 +94,7 @@ export default function Hero() {
               href="/demo"
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-semibold rounded-xl shadow-[0_0_30px_rgba(6,182,212,0.25)] hover:shadow-[0_0_35px_rgba(168,85,247,0.4)] hover:scale-[1.02] transition-all duration-300 group"
             >
-              Launch Demo
+              🚀 Launch Mission Control
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
 
